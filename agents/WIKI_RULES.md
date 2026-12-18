@@ -61,7 +61,4 @@ Refer to the following template:
 | Service / Library | Why |
 |-------------------|-----|
 | ...               | ... |
-
-## Changelog
-See `changelog.md`
 ```
