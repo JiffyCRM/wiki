@@ -1,0 +1,23 @@
+# Wiki Index
+
+Start here. Follow the paths below.
+
+## Agents
+
+- [`AGENTS.md`](agents/AGENTS.md) — Rules every agent must follow
+- [`WIKI_RULES.md`](agents/WIKI_RULES.md) — Strict rules for writing and updating documentation
+
+## Microservices
+
+One file per service. Contains responsibilities, behavior, API, security, and dependencies.
+
+- [`entity.md`](micro-services/entity.md) — Entity and field definitions (DDL)
+- [`identity-link.md`](micro-services/identity-link.md) — External identity → internal user ID mapping
+- [`membership.md`](micro-services/membership.md) — Organizations, roles, permissions, invitations
+- [`record.md`](micro-services/record.md) — Actual CRM record data (DML)
+- [`ui.md`](micro-services/ui.md) — Frontend and authentication
+- [`user.md`](micro-services/user.md) — User profiles
+
+## Overview
+
+- [`ALL_MICRO_SERVICES.md`](ALL_MICRO_SERVICES.md) — Full service catalog and high-level architecture
