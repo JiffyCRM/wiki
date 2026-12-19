@@ -17,3 +17,4 @@
 - Never weaken security or privacy guarantees (especially sensitive field stripping and identity isolation).
 - When touching permissions or multi-tenancy, explicitly verify organization isolation.
 - Never make a security decision without explicit approval
+- only update the documentations AFTER you've written the code, do not assume documentation

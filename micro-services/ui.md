@@ -338,6 +338,43 @@
   - `409` — downstream `AlreadyExists`
   - `500` — any other downstream failure, including downstream `Aborted` from membership
 
+### `GET /api/organizations/[id]/logs`
+- **Does:** List audit entries with server-side name resolution (users, entities/fields, roles) and deleted-subject fallbacks
+- **Permission:** `Internal` (backend enforces `log.read`)
+- **Input**
+  - `id` (string, required) — organization UUID from the path
+  - `filters` (string, optional) — JSON array of `{field, op, value?}`; `created_at` bounds use `gte`/`lte`
+  - `sort` (string, optional) — `asc` or `desc`; absent = `desc`
+  - `limit` (string, optional) — clamped to 1-200, default 50
+  - `offset` (string, optional) — minimum 0, default 0
+- **Output**
+  - `entries[].text` — rendered sentence, e.g. "Alice created Account"; agentic entries append " via an agent"
+  - `entries[].ids` — full subject UUIDs behind the sentence, exposed only via title/hover
+  - `entries[].created_at` — DB timestamp (ISO); timezone/12-24h conversion is client-side
+  - `entries[].is_agentic` — whether performed via an agent
+  - `totalCount` — total matching entries
+  - `canReadLogs` — best-effort capability flag, `false` on check failure
+- **Errors**
+  - `401` — no session, or downstream `Unauthenticated`
+  - `403` — downstream `PermissionDenied` (missing `log.read`)
+  - `404` — organization not in the caller's active memberships
+  - `400` — malformed `filters` or invalid `sort`
+  - `500` — any other downstream failure
+- **Notes:** Unresolved subjects render "Deleted user/entity/field/role (first8id)"; records render "a record"; name lookups run in parallel and degrade to fallback labels
+
+### Logs page (`/organizations/[id]/logs`)
+- **Does:** Read-only audit log page: sidebar entry, filter toolbar, paginated table of server-rendered sentences with hover-only ids
+- **Permission:** `Internal` (page gate + backend `log.read`)
+- **Input**
+  - Toolbar filters, all AND-combined: event type, created-date range, person (involves = actor OR target via `involves_user`), entity, role, field, and performed-by (user/agent via `is_agentic`); sort direction
+  - Query params on the BFF route: `filters` (JSON), `sort` (`asc`/`desc`), `limit` (page size 20), `offset`
+- **Output**
+  - Table rows: action sentence (+ "agent" badge when agentic) and 12-hour local timestamp; full UUIDs in the row `title` only
+  - Pagination window with first/last/current±1 and ellipses; entry count from `totalCount`
+- **Errors**
+  - Page renders empty state with Clear filters when the route returns no entries; route errors degrade to empty data
+- **Notes:** Subject dropdown options load from the members/roles/entities routes (best-effort); client-side only presentation — reuses `GET /api/organizations/[id]/logs`
+
 ### `GET /api/organizations/[id]/permissions`
 - **Does:** Get the permission catalogue plus the caller's effective permission codes
 - **Permission:** `org.roles.read`
@@ -629,6 +666,7 @@
 - Caller identity for every downstream call comes from the session (`x-user-id`), never from request body/path client-supplied user IDs; org routes additionally require an active membership in the path org
 - Best-effort capability/profile enrichment failures degrade to `false`/`null`/empty names and never authorize anything; backend permissions remain authoritative
 - Record list/get BFF calls do not set `strip_sensitive`, so sensitive field values are returned to authorized browser callers; the entities JSON additionally strips `createdBy`
+- The logs route returns only rendered display names; full UUIDs appear only in the hover-only `ids` array, and no record data or sensitive values are involved
 - Gmail flow: 32-byte nonce in an `HttpOnly`/`Secure`/`SameSite=Lax` 600s cookie, only its SHA-256 hash leaves the UI, and email calls carry a 300s Ed25519 assertion (`iss=jiffycrm-ui`, `aud=jiffycrm-email`)
 - All downstream gRPC uses insecure credentials with unauthenticated `x-user-id` metadata; keep backends on a private network
 
@@ -640,6 +678,7 @@
 | user | Caller profile get/upsert/delete, including the onboarding gate and member enrichment |
 | entity-service | Entity/field definitions and whole-org schema JSON |
 | record-service | Record CRUD, filtering/sorting, and filterable-field metadata |
+| log | `ListLogs` for the audit log page (proto vendored in `ui/proto/log/v1`) |
 | email-service | Gmail OAuth `CreateAuthRequest`/`CompleteAuth` (proto vendored in `ui/proto/email`; no email service in this workspace) |
 | `next` | App Router pages, route handlers, server actions, proxy gating, and build (`next.config.ts`) |
 | `react` / `react-dom` | Page and component UI runtime |

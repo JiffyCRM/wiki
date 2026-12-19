@@ -8,7 +8,7 @@
 - Serve the whole organization schema as structured entities with fields, as JSON, and seed platform defaults
 
 ## Key Behaviors
-- Except `SeedDefaultEntities`, every RPC authorizes via membership `CheckPermission` for the supplied org; a permission-check error fails closed as `Internal`
+- Except `SeedDefaultEntities`, every RPC authorizes via membership `CheckPermission` for the supplied org; a permission-check error fails closed as `Internal`; successful entity/field create/update/delete appends an audit entry to log after commit, best-effort and async (`is_agentic` comes from the request field; the agent service sets `true`, UI omits)
 - Access is scoped by `organization_id` in SQL; `CreateField` does not verify `entity_id` or `reference_entity_id` belong to that org, only that they exist
 - Default entity/field `description` is locked: changing it on an `is_default` record returns `PermissionDenied`; other updates and deletes of defaults are allowed
 - `UpdateField` always overwrites `enum_options` with the supplied list and clears `reference_entity_id`
@@ -327,12 +327,14 @@
 - Entity/field reads, updates, deletes, and lists are scoped by `organization_id` in SQL, so cross-org IDs return `NotFound` or empty lists
 - `CreateField` only enforces global FK existence for `entity_id`/`reference_entity_id`, not same-organization ownership
 - Request UUID fields are parsed without trimming and the nil UUID is accepted by the parser; only `x-user-id` rejects nil
-- `x-user-id` is not authenticated by this service and no TLS/mTLS is used, including to membership; trust only backend callers on a private network
+- `x-user-id` is not authenticated by this service and no TLS/mTLS is used, including to membership and log; trust only backend callers on a private network
+- Audit appends to log are best-effort and never fail a completed entity/field action; failures are only logged
 
 ## Dependencies
 | Service / Library | Why |
 |-------------------|-----|
 | membership | `CheckPermission` authorization for every RPC except `SeedDefaultEntities` |
+| log | `AppendLog` audit entries after successful entity/field mutations |
 | PostgreSQL | Stores entity and field definitions |
 | `google.golang.org/grpc` | Serves `entity.v1.EntityService` |
 | `github.com/jackc/pgx/v5` | PostgreSQL pool/driver |

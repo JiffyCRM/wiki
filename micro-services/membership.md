@@ -8,7 +8,7 @@
 - Compute effective permissions and manage invitations
 
 ## Key Behaviors
-- Tenant data is scoped by `organization_id`; authorized RPCs check the caller's active membership in that organization
+- Tenant data is scoped by `organization_id`; authorized RPCs check the caller's active membership in that organization; successful create-organization, remove-member, role create/update/delete/reorder, and assign/remove-roles append an audit entry to log after commit, best-effort and async (`is_agentic` comes from the request field; the agent service sets `true`, UI omits)
 - Effective permissions are the union of explicitly assigned roles plus `@everyone`; `*` expands to all concrete codes, inactive members get none
 - Lower `position` = higher rank (Owner `0`, `@everyone` `1000000`); `highest_position` is the minimum explicit-role position, or `1000000` if none
 - Effective permissions are cached in-process per org/user for 30s; `UpdateRole` does not invalidate the cache
@@ -284,7 +284,7 @@
 - **Permission:** `org.roles.manage`
 - **Input**
   - `organization_id` (string, required) — valid non-nil UUID, trimmed
-  - `role_ids` (repeated string, required) — every manageable role ID exactly once, no duplicates; `@everyone` and Owner excluded
+  - `role_ids` (repeated string, required) — top-to-bottom order; the first ID is assigned position `1` (highest rank). Every manageable role ID exactly once, no duplicates; `@everyone` and Owner excluded
 - **Output**
   - `roles[].role_id` — role UUID
   - `roles[].organization_id` — organization UUID
@@ -368,6 +368,7 @@
   - `InvalidArgument` — invalid `organization_id`
   - `PermissionDenied` — caller not an active member, or missing `org.roles.read`
   - `Internal` — unexpected failure
+- **Notes:** Catalogue includes `log.read` (owned by log; not seeded to `@everyone`; Owner `*` expands to it)
 
 ### `GetEffectivePermissions`
 - **Does:** Get a user's effective permission codes in an organization
@@ -520,12 +521,14 @@
 - Create-role, assign-roles, and create-invitation paths reject granting concrete permissions the caller does not hold, and reject `*` everywhere it is an input
 - Invitation emails are stored only as HMAC-SHA256 hashes (`INVITATION_HMAC_SECRET`, ≥32 bytes) and tokens only as SHA-256 digests; plaintext tokens are returned exactly once
 - Only opaque `internal_id` user identifiers are stored; no plaintext email, name, or avatar is stored or returned
-- `x-user-id` is not authenticated by this service and no TLS/mTLS is used, including to identity-link; trust only backend callers on a private network
+- `x-user-id` is not authenticated by this service and no TLS/mTLS is used, including to identity-link and log; trust only backend callers on a private network
+- Audit appends to log are best-effort and never fail a completed action; failures are only logged
 
 ## Dependencies
 | Service / Library | Why |
 |-------------------|-----|
 | identity-link | `FindByEmail` resolution for invitation create/accept only |
+| log | `AppendLog` audit entries after successful in-org mutations |
 | PostgreSQL | Stores organizations, members, roles, permissions, and invitations |
 | `google.golang.org/grpc` | Serves `membership.v1.MembershipService` |
 | `github.com/jackc/pgx/v5` | PostgreSQL pool/driver |

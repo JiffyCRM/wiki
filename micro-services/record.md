@@ -8,7 +8,7 @@
 - Provide dynamic filter/sort/list metadata and MCP tool discovery for frontends and agents
 
 ## Key Behaviors
-- Except `MCPDescribe`, every RPC authorizes via membership `record.*` for the supplied org; permission-check errors fail closed as `Internal`
+- Except `MCPDescribe`, every RPC authorizes via membership `record.*` for the supplied org; permission-check errors fail closed as `Internal`; successful create/update/delete publishes an audit entry to log after commit, best-effort and async (`is_agentic` comes from the request field; the agent service sets `true`, UI omits)
 - `entity_definition_id` is used as-is (parsed only, not existence-checked); `entity_name` is exact-match resolved via entity-service, and field definitions are fetched per request
 - Sensitivity stripping is opt-in on `GetRecord`/`ListRecords` only; create/update responses never strip, and `GetRecord` returns unstripped data if field loading fails
 - `UpdateRecord` fully replaces `data` with the supplied Struct (omitted keys are deleted); `DeleteRecord` hard-deletes
@@ -202,13 +202,15 @@
 - Sensitivity stripping is per-request opt-in on `GetRecord`/`ListRecords` only, and `GetRecord` fails open (returns full data) if field definitions cannot be loaded
 - Filter values are parameterized and operators/directions are whitelisted, but entity field names are embedded raw in SQL filter/sort expressions
 - A directly supplied `entity_definition_id` is not verified to exist or belong to the org before use
-- `x-user-id` is not authenticated by this service and no TLS/mTLS is used, including to membership and entity-service; trust only backend callers on a private network
+- `x-user-id` is not authenticated by this service and no TLS/mTLS is used, including to membership, entity-service, and log; trust only backend callers on a private network
+- Audit appends to log are best-effort, asynchronous, and IDs-only; record `data` is never forwarded to log
 
 ## Dependencies
 | Service / Library | Why |
 |-------------------|-----|
 | membership | `CheckPermission` authorization (`record.create`/`read`/`update`/`delete`) |
 | entity-service | Entity resolution, field definitions for validation, stripping, and filter/sort metadata |
+| log | `AppendLog` audit entries after successful record create/update/delete |
 | PostgreSQL | Stores generic records (`data` JSONB) under RLS |
 | `google.golang.org/grpc` | Serves `record.v1.RecordService` |
 | `github.com/jackc/pgx/v5` | PostgreSQL pool/driver |

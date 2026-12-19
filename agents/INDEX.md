@@ -13,6 +13,7 @@ One file per service. Contains responsibilities, behavior, API, security, and de
 
 - [`entity.md`](micro-services/entity.md) — Entity and field definitions (DDL)
 - [`identity-link.md`](micro-services/identity-link.md) — External identity → internal user ID mapping
+- [`log.md`](micro-services/log.md) — Append-only per-organization audit log of in-org backend actions
 - [`membership.md`](micro-services/membership.md) — Organizations, roles, permissions, invitations
 - [`record.md`](micro-services/record.md) — Actual CRM record data (DML)
 - [`ui.md`](micro-services/ui.md) — Frontend and authentication
