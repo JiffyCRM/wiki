@@ -8,6 +8,7 @@
 - **user** — User profiles
 - **entity** — Entity and field definitions (DDL)
 - **record** — CRM record data (DML)
+- **agent** — Read-only AI agent gateway with MCP tool discovery
 - **log** — Append-only audit logging
 - **mcp-proto** — Shared protobuf contract for MCP tool discovery
 
@@ -15,3 +16,4 @@
 
 - **email** — Email integration
 - **invitation** — Invitation handling
+- **wiki** — Knowledge base and documentation

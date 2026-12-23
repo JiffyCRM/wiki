@@ -16,6 +16,7 @@ One file per service. Contains responsibilities, behavior, API, security, and de
 - [`log.md`](micro-services/log.md) — Append-only per-organization audit log of in-org backend actions
 - [`membership.md`](micro-services/membership.md) — Organizations, roles, permissions, invitations
 - [`record.md`](micro-services/record.md) — Actual CRM record data (DML)
+- [`agent.md`](micro-services/agent.md) — Read-only AI agent gateway with MCP tool discovery
 - [`ui.md`](micro-services/ui.md) — Frontend and authentication
 - [`user.md`](micro-services/user.md) — User profiles
 
