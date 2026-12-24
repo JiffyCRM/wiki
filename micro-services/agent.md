@@ -13,8 +13,9 @@
 - The UI `/api/agent/chat` endpoint answers CRM questions using any OpenAI-compatible `/v1/chat/completions` LLM (NVIDIA NIM by default) plus read-only agent gRPC tools.
 - Key entry (current): the AI Agent panel has an "API key" placeholder where the user enters an OpenAI-compatible key (e.g. `sk-...` or `nvapi-...`), optional base URL, and optional model. Values are saved in browser `localStorage` (`jiffycrm.llm.apiKey` / `jiffycrm.llm.baseUrl` / `jiffycrm.llm.model`) and sent per chat request in `x-llm-api-key` / `x-llm-base-url` / `x-llm-model` headers. No client-side encryption yet.
 - Runtime fallback: `NVIDIA_API_KEY` or `OPENAI_API_KEY` (or `LLM_API_KEY`) may also be provided via the UI process/CLI secret configuration at startup (not a local `.env` workflow), along with optional `NVIDIA_BASE_URL` / `OPENAI_BASE_URL` / `LLM_BASE_URL` (default `https://integrate.api.nvidia.com/v1`) and `NVIDIA_MODEL` / `OPENAI_MODEL` / `LLM_MODEL` (default `nvidia/nemotron-3.5-lightning-30b-a3b`). LLM requests time out after 60s.
-- The LLM may only call read-only tools (`list_my_organizations`, `list_members`, `list_entities/get_entity`, `list_fields/get_field`, `list_records/get_record`, `list_filterable_fields`, `list_sortable_fields`). `list_members` calls the membership service's `ListMembers` (requires `org.members.read`) and returns total member count and counts by status. No create/update/delete/send tools are exposed.
+- The LLM may only call read-only tools (`list_members`, `list_entities/get_entity`, `list_fields/get_field`, `list_records/get_record`, `list_filterable_fields`, `list_sortable_fields`); `ListMyOrganizations` is not exposed to the LLM. `list_members` calls the membership service's `ListMembers` (requires `org.members.read`) and returns total member count and counts by status. No create/update/delete/send tools are exposed.
 - Scope: answers only JiffyCRM read-only data questions (and brief greetings/small talk). It refuses out-of-scope requests (math, general knowledge, trivia, coding, opinions, etc.) with a fixed refusal message.
+- Answers never include UUIDs or opaque IDs (names/labels only), and reasoning/thinking blocks are never emitted or streamed: the LLM is called non-streaming, `reasoning_content` is ignored, and `<think>`/UUIDs are stripped before the single final SSE event.
 - The agent service enforces permission checks and strips sensitive field values; the chat returns permission/service errors as user-safe messages.
 - If a chat request fails (including `503` when no LLM key is configured), the chat box shows the assistant reply: "I can't answer this, but I can answer any question about read-only data." instead of a raw HTTP error.
 
@@ -24,7 +25,7 @@
 - Sensitive fields excluded from filter/sort metadata and rejected in queries
 - Sensitivity cache scoped by organization + entity; failures fail closed
 - MCP `Describe` returns only tools the caller has effective permissions for
-- `ListMyOrganizations` requires authenticated caller but no org permission
+- `ListMyOrganizations` is an internal org-resolution RPC (authenticated caller, no org permission); not advertised by MCP `Describe`
 - Caller metadata (`x-user-id`) forwarded to all downstream gRPC calls
 
 ## API
