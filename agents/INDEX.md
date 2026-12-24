@@ -19,6 +19,7 @@ One file per service. Contains responsibilities, behavior, API, security, and de
 - [`agent.md`](micro-services/agent.md) — Read-only AI agent gateway with MCP tool discovery
 - [`ui.md`](micro-services/ui.md) — Frontend and authentication
 - [`user.md`](micro-services/user.md) — User profiles
+- [`orchestra.md`](micro-services/orchestra.md) — Single backend entry point for browser traffic (read-only pass-throughs in v1)
 
 ## Overview
 

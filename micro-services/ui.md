@@ -11,7 +11,7 @@
 - Page proxy is deny-by-default: only `/`, `/login`, `/api/auth` are public; `/api` routes skip the proxy and enforce the session in each handler (`401` JSON)
 - Onboarding gate on page requests: a definitive user-profile `NotFound` redirects to `/welcome`, existing profiles on `/welcome` redirect to `/organizations`, other profile errors fail open
 - Org-scoped `/api` routes first require the caller to have an active membership in the path org (via `ListMyOrganizations`), else `404`; backend services still enforce per-operation permissions
-- Downstream gRPC calls are insecure-credential, 5s deadline, with `x-user-id` set to the session user; responses are normalized to snake_case with ISO timestamps
+- Downstream gRPC calls are insecure-credential, 5s deadline, with `x-user-id` set to the session user; responses are normalized to snake_case with ISO timestamps; all calls go through Orchestra when `ORCHESTRA_ADDR` is set (which is required in production), otherwise the route fails with a 500
 
 ## API
 
@@ -673,12 +673,8 @@
 ## Dependencies
 | Service / Library | Why |
 |-------------------|-----|
-| identity-link | `GetOrCreate` at sign-in; `ListProviders` for linked sign-in methods |
-| membership | Organizations, members, roles, permissions, effective permissions, invitations (accept/list helpers) |
-| user | Caller profile get/upsert/delete, including the onboarding gate and member enrichment |
-| entity-service | Entity/field definitions and whole-org schema JSON |
-| record-service | Record CRUD, filtering/sorting, and filterable-field metadata |
-| log | `ListLogs` for the audit log page (proto vendored in `ui/proto/log/v1`) |
+| log | `ListLogs` for the audit log page (proto vendored in `ui/proto/log/v1`; out of Orchestra's scope in v1) |
+| orchestra (`ORCHESTRA_ADDR` required) | Single backend entry point: all UI → backend calls route through Orchestra (profile/my-organizations reads, screen GETs, record CRUD, entity/field mutations, role/role-assignment/invitation mutations, `EnsureUser` sign-in, create-org-with-defaults); proto vendored in `ui/proto/orchestra/v1` |
 | email-service | Gmail OAuth `CreateAuthRequest`/`CompleteAuth` (proto vendored in `ui/proto/email`; no email service in this workspace) |
 | `next` | App Router pages, route handlers, server actions, proxy gating, and build (`next.config.ts`) |
 | `react` / `react-dom` | Page and component UI runtime |
@@ -701,6 +697,5 @@
 | `recharts` | Chart primitive behind `components/ui/chart.tsx` |
 | `libphonenumber-js` | Phone-number parsing/validation and country list (`lib/countries.ts`, record forms) |
 | `shiki` | Syntax highlighting (`lib/highlighter.tsx`, code-block component) |
-| `server-only` | Server-only import guard on the `lib/*` gRPC client modules |
-| `@grpc/grpc-js` + `@grpc/proto-loader` | Server-only gRPC clients to the backend services (5s deadlines) |
+| `server-only` | Server-only import guard on the `lib/*` Orchestra client modules |
 | `typescript` (`@types/node`, `@types/react`, `@types/react-dom`) / `eslint` (`eslint-config-next`) / `tsx` | Type checking, linting, and the `lib/*` unit tests (`npm test`) |

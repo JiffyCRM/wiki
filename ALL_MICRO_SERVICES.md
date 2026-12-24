@@ -10,6 +10,7 @@
 - **record** — CRM record data (DML)
 - **agent** — Read-only AI agent gateway with MCP tool discovery
 - **log** — Append-only audit logging
+- **orchestra** — Single backend entry point for browser traffic (v1: read-only pass-throughs, UI-flagged)
 - **mcp-proto** — Shared protobuf contract for MCP tool discovery
 
 ## Under Construction
